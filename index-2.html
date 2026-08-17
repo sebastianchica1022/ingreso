@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0F4C5C">
+<title>Historia Clínica</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Hist. Clínica">
+<style>
+:root{
+  --ink:#132B2E;
+  --ink-soft:#4B6367;
+  --paper:#F4F7F6;
+  --paper-raised:#FFFFFF;
+  --line:#DAE3E2;
+  --teal:#0F4C5C;
+  --teal-deep:#0A343F;
+  --teal-tint:#E4EEEC;
+  --amber:#B5762A;
+  --amber-tint:#FBF0DF;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  --radius:10px;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--sans);
+  -webkit-font-smoothing:antialiased;
+  min-height:100vh;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+button{font-family:inherit;}
+input,textarea,select{font-family:inherit;color:inherit;}
+
+/* ---------- App shell ---------- */
+.app{
+  max-width:1180px;
+  margin:0 auto;
+  display:grid;
+  grid-template-columns:230px 1fr;
+  min-height:100vh;
+}
+.topbar{
+  grid-column:1/-1;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:16px 22px;
+  border-bottom:1px solid var(--line);
+  background:var(--paper-raised);
+}
+.brand{
+  display:flex;align-items:center;gap:10px;
+}
+.brand-mark{
+  width:30px;height:30px;border-radius:8px;background:var(--teal);
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+.brand-mark svg{width:16px;height:16px;}
+.brand-text{font-family:var(--serif);font-size:19px;font-weight:600;letter-spacing:.2px;}
+.brand-sub{font-size:11.5px;color:var(--ink-soft);margin-top:1px;}
+.topbar-actions{display:flex;gap:8px;align-items:center;}
+.icon-btn{
+  border:1px solid var(--line);background:var(--paper-raised);color:var(--ink-soft);
+  border-radius:8px;padding:7px 12px;font-size:12.5px;cursor:pointer;
+  display:flex;align-items:center;gap:6px;transition:.15s;
+}
+.icon-btn:hover{border-color:var(--teal);color:var(--teal);}
+.icon-btn.primary{background:var(--teal);color:#fff;border-color:var(--teal);}
+.icon-btn.primary:hover{background:var(--teal-deep);}
+
+/* ---------- Nav ---------- */
+.nav{
+  border-right:1px solid var(--line);
+  padding:18px 12px;
+  position:sticky;top:0;
+  align-self:start;
+  height:100vh;
+  overflow-y:auto;
+}
+.nav-step{
+  display:flex;align-items:center;gap:10px;
+  width:100%;text-align:left;
+  border:none;background:none;cursor:pointer;
+  padding:9px 10px;border-radius:8px;
+  color:var(--ink-soft);font-size:13.5px;
+  margin-bottom:2px;
+}
+.nav-step .n{
+  width:20px;height:20px;border-radius:50%;
+  border:1px solid var(--line);
+  display:flex;align-items:center;justify-content:center;
+  font-size:10.5px;color:var(--ink-soft);flex-shrink:0;
+  font-family:var(--mono);
+}
+.nav-step.active{background:var(--teal-tint);color:var(--teal-deep);font-weight:600;}
+.nav-step.active .n{background:var(--teal);border-color:var(--teal);color:#fff;}
+.nav-step.done .n{background:var(--teal-tint);border-color:var(--teal);color:var(--teal);}
+.nav-step:hover:not(.active){background:#EEF3F2;}
+
+/* ---------- Main ---------- */
+main{padding:26px 30px 80px;min-width:0;}
+.step-head{margin-bottom:20px;}
+.step-eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--amber);font-weight:700;}
+.step-title{font-family:var(--serif);font-size:26px;margin:4px 0 6px;}
+.step-desc{font-size:13.5px;color:var(--ink-soft);max-width:640px;line-height:1.5;}
+
+.card{
+  background:var(--paper-raised);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:20px;
+  margin-bottom:16px;
+}
+.grid{display:grid;gap:14px;}
+.grid.cols-2{grid-template-columns:1fr 1fr;}
+.grid.cols-3{grid-template-columns:1fr 1fr 1fr;}
+.grid.cols-4{grid-template-columns repeat(4,1fr);grid-template-columns:1fr 1fr 1fr 1fr;}
+@media(max-width:720px){
+  .grid.cols-2,.grid.cols-3,.grid.cols-4{grid-template-columns:1fr 1fr;}
+}
+
+label{display:block;font-size:12px;color:var(--ink-soft);margin-bottom:5px;font-weight:600;}
+.field-unit{font-size:11px;color:var(--ink-soft);font-weight:400;}
+input[type=text],input[type=number],input[type=tel],input[type=date],textarea,select{
+  width:100%;border:1px solid var(--line);border-radius:8px;
+  padding:9px 11px;font-size:14px;background:var(--paper);color:var(--ink);
+}
+input:focus,textarea:focus,select:focus{
+  outline:2px solid var(--teal);outline-offset:1px;border-color:var(--teal);
+}
+textarea{resize:vertical;line-height:1.5;}
+
+.field{margin-bottom:0;}
+.hint{font-size:11.5px;color:var(--ink-soft);margin-top:5px;}
+
+/* ROS systems */
+.ros-row{
+  display:grid;grid-template-columns:170px auto 1fr;gap:12px;align-items:center;
+  padding:11px 4px;border-bottom:1px solid var(--line);
+}
+.ros-row:last-child{border-bottom:none;}
+.ros-name{font-size:13.5px;font-weight:600;}
+.toggle{
+  display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;width:fit-content;
+}
+.toggle button{
+  border:none;background:var(--paper-raised);padding:6px 12px;font-size:12px;cursor:pointer;color:var(--ink-soft);
+}
+.toggle button.on-normal.active{background:var(--teal-tint);color:var(--teal-deep);}
+.toggle button.on-positive.active{background:var(--amber-tint);color:var(--amber);}
+.ros-detail input{display:none;}
+.ros-detail.show input{display:block;}
+
+/* Antecedentes */
+.antecedente-block{margin-bottom:16px;}
+.antecedente-block:last-child{margin-bottom:0;}
+.antecedente-block .row-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;}
+.chip-btn{
+  border:1px solid var(--line);background:var(--paper);color:var(--ink-soft);
+  border-radius:20px;padding:3px 10px;font-size:11px;cursor:pointer;
+}
+.chip-btn:hover{border-color:var(--teal);color:var(--teal);}
+
+/* Vitals */
+.vital-card{
+  border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--paper);
+}
+.vital-card label{margin-bottom:8px;}
+.vital-flag{font-size:11px;margin-top:6px;font-weight:600;}
+.vital-flag.ok{color:#2E7D5B;}
+.vital-flag.warn{color:var(--amber);}
+
+/* Plan */
+.plan-item{
+  display:grid;grid-template-columns:26px 1fr;gap:10px;
+  padding:10px 4px;border-bottom:1px solid var(--line);
+}
+.plan-item:last-child{border-bottom:none;}
+.plan-item input[type=checkbox]{width:17px;height:17px;margin-top:3px;accent-color:var(--teal);}
+.plan-item .plan-label{font-size:13.5px;font-weight:600;margin-bottom:5px;}
+.plan-item .plan-order{
+  font-family:var(--mono);font-size:10.5px;color:var(--ink-soft);margin-right:6px;
+}
+.plan-item.checked{background:var(--teal-tint);border-radius:8px;}
+
+/* Document */
+.doc-toolbar{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;}
+.doc-preview{
+  background:#fff;border:1px solid var(--line);border-radius:var(--radius);
+  padding:38px 42px;font-family:var(--serif);font-size:14.5px;line-height:1.7;color:#1a1a1a;
+  white-space:pre-wrap;
+}
+.doc-preview h3{
+  font-family:var(--sans);font-size:11px;text-transform:uppercase;letter-spacing:.08em;
+  color:var(--teal);border-bottom:1px solid var(--line);padding-bottom:5px;margin:22px 0 8px;
+}
+.doc-preview h3:first-child{margin-top:0;}
+.doc-preview .doc-header{font-family:var(--sans);font-size:13px;color:var(--ink-soft);margin-bottom:18px;}
+
+/* Footer nav */
+.step-footer{
+  display:flex;justify-content:space-between;margin-top:22px;
+}
+.btn{
+  border:1px solid var(--line);background:var(--paper-raised);
+  padding:10px 18px;border-radius:8px;font-size:13.5px;cursor:pointer;color:var(--ink);
+}
+.btn.next{background:var(--teal);color:#fff;border-color:var(--teal);}
+.btn.next:hover{background:var(--teal-deep);}
+.btn:disabled{opacity:.4;cursor:default;}
+
+/* Toast */
+.toast{
+  position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:var(--teal-deep);color:#fff;padding:10px 18px;border-radius:8px;font-size:13px;
+  opacity:0;transition:.25s;pointer-events:none;z-index:50;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* Mobile */
+@media(max-width:860px){
+  .app{grid-template-columns:1fr;}
+  .nav{
+    position:sticky;top:0;height:auto;
+    display:flex;overflow-x:auto;gap:4px;padding:10px 14px;
+    border-right:none;border-bottom:1px solid var(--line);
+    background:var(--paper-raised);z-index:10;
+  }
+  .nav-step{flex-shrink:0;width:auto;white-space:nowrap;}
+  main{padding:18px 16px 90px;}
+  .doc-preview{padding:22px 18px;}
+}
+
+/* Print */
+@media print{
+  .nav,.topbar,.step-footer,.doc-toolbar,.step-head{display:none!important;}
+  body,.app{background:#fff;}
+  main{padding:0;}
+  .doc-preview{border:none;padding:0;font-size:12.5pt;}
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M12 4v16M4 12h16" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>
+      </div>
+      <div>
+        <div class="brand-text">Historia Clínica</div>
+        <div class="brand-sub" id="patientSummary">Sin datos aún</div>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button class="icon-btn" id="installBtn" style="display:none;">Instalar app</button>
+      <button class="icon-btn" id="resetBtn">Nueva historia</button>
+    </div>
+  </div>
+
+  <nav class="nav" id="nav"></nav>
+
+  <main id="main"></main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===================== ESTADO ===================== */
+const STORAGE_KEY = "historiaClinicaDataV1";
+
+const SYSTEMS = [
+  "Cardiovascular","Respiratorio","Gastrointestinal","Genitourinario",
+  "Neurológico","Osteomuscular","Piel y anexos","Endocrino",
+  "Hematológico","ORL / Oftalmológico","Psiquiátrico"
+];
+
+const ANTECEDENTE_KEYS = [
+  {k:"patologicos", label:"Antecedentes patológicos"},
+  {k:"farmacologicos", label:"Antecedentes farmacológicos"},
+  {k:"alergicos", label:"Antecedentes alérgicos"},
+  {k:"quirurgicos", label:"Antecedentes quirúrgicos"},
+  {k:"toxicos", label:"Antecedentes tóxicos"}
+];
+
+const PLAN_ITEMS = [
+  "Hospitalización en UCI",
+  "Cabecera elevada, semifowler",
+  "Suplemento de oxígeno",
+  "Dieta",
+  "Medicación (analgesia, antibióticos)",
+  "Soporte vasopresor",
+  "Sedación",
+  "Tromboprofilaxis",
+  "Profilaxis de úlceras por estrés",
+  "Gastroprotección",
+  "Movilizar paciente con factores de riesgo de inmovilidad",
+  "Reconciliación medicamentosa",
+  "Solicitud de paraclínicos",
+  "Terapia física",
+  "Terapia respiratoria",
+  "Cuidados de heridas",
+  "Control glicémico",
+  "Control de diuresis",
+  "Control de signos vitales a horario",
+  "Avisar cambios"
+];
+
+const EXAM_DEFAULTS = {
+  general: "Alerta, consciente, orientada globalmente, afebril, anictérica, hidratada.",
+  cuello: "Cuello móvil, no doloroso, sin ingurgitación yugular.",
+  torax: "Tórax normoexpansible, sin tirajes ni retracciones, MV audible, sin sobreagregados, ruidos cardiacos rítmicos, sincrónicos con el pulso, no se auscultan soplos.",
+  abdomen: "Abdomen blando, depresible, no doloroso, no signos de irritación peritoneal.",
+  extremidades: "Extremidades móviles, no dolorosas, ROT ++/+++.",
+  neurologico: "Neurológico sin déficit focal."
+};
+
+function defaultState(){
+  return {
+    paciente:{ nombre:"", edad:"", profesional:"", fecha: new Date().toISOString().slice(0,10) },
+    enfermedad:{ dias:"", principal:"", adicionales:"" },
+    ros:{}, // {Sistema: {status:'normal'|'positivo', detalle:''}}
+    antecedentes:{ patologicos:"", farmacologicos:"", alergicos:"", quirurgicos:"", toxicos:"",
+      social:{ profesion:"", vive_donde:"", vive_con:"", hijos:"", celular:"" } },
+    vitales:{ pas:"", pad:"", fc:"", fr:"", sato2:"", fio2:"" },
+    examen:{ ...EXAM_DEFAULTS },
+    analisis:"", // texto libre, se auto-sugiere una vez y luego el usuario edita
+    analisisTouched:false,
+    consideraciones:"",
+    plan:{} // {label:{checked:false, detalle:''}}
+  };
+}
+
+let state = loadState();
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return defaultState();
+    const parsed = JSON.parse(raw);
+    return Object.assign(defaultState(), parsed);
+  }catch(e){ return defaultState(); }
+}
+function saveState(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  updatePatientSummary();
+}
+function updatePatientSummary(){
+  const p = state.paciente;
+  const bits = [];
+  if(p.nombre) bits.push(p.nombre);
+  if(p.edad) bits.push(p.edad+" años");
+  if(p.profesional) bits.push("· "+p.profesional);
+  document.getElementById("patientSummary").textContent = bits.length ? bits.join(" ") : "Sin datos aún";
+}
+
+/* ===================== PASOS ===================== */
+const STEPS = [
+  {id:"paciente", label:"Paciente", render: renderPaciente},
+  {id:"enfermedad", label:"Enfermedad actual", render: renderEnfermedad},
+  {id:"ros", label:"Revisión por sistemas", render: renderRos},
+  {id:"antecedentes", label:"Antecedentes", render: renderAntecedentes},
+  {id:"vitales", label:"Signos vitales", render: renderVitales},
+  {id:"examen", label:"Examen físico", render: renderExamen},
+  {id:"analisis", label:"Análisis y consideraciones", render: renderAnalisis},
+  {id:"plan", label:"Plan terapéutico", render: renderPlan},
+  {id:"documento", label:"Documento final", render: renderDocumento}
+];
+let currentStep = 0;
+
+function renderNav(){
+  const nav = document.getElementById("nav");
+  nav.innerHTML = "";
+  STEPS.forEach((s,i)=>{
+    const btn = document.createElement("button");
+    btn.className = "nav-step" + (i===currentStep?" active":"") + (i<currentStep?" done":"");
+    btn.innerHTML = `<span class="n">${i+1}</span><span>${s.label}</span>`;
+    btn.onclick = ()=>goToStep(i);
+    nav.appendChild(btn);
+  });
+}
+function goToStep(i){
+  currentStep = i;
+  renderNav();
+  renderMain();
+  document.getElementById("main").scrollTo?.({top:0});
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+function stepFooter(){
+  const isFirst = currentStep===0;
+  const isLast = currentStep===STEPS.length-1;
+  return `
+    <div class="step-footer">
+      <button class="btn" id="prevBtn" ${isFirst?"disabled":""}>← Anterior</button>
+      <button class="btn next" id="nextBtn">${isLast? "Ver documento":"Siguiente →"}</button>
+    </div>`;
+}
+function bindFooter(){
+  document.getElementById("prevBtn")?.addEventListener("click", ()=> goToStep(Math.max(0,currentStep-1)));
+  document.getElementById("nextBtn")?.addEventListener("click", ()=> goToStep(Math.min(STEPS.length-1,currentStep+1)));
+}
+
+function renderMain(){
+  const main = document.getElementById("main");
+  main.innerHTML = STEPS[currentStep].render();
+  bindFooter();
+  STEPS[currentStep].bind?.();
+}
+
+/* ===================== PACIENTE ===================== */
+function renderPaciente(){
+  const p = state.paciente;
+  return `
+    <div class="step-head">
+      <div class="step-eyebrow">Paso 1</div>
+      <h1 class="step-title">Datos del paciente</h1>
+      <p class="step-desc">Información general que encabeza la historia clínica.</p>
+    </div>
+    <div class="card">
+      <div class="grid cols-2">
+        <div class="field">
+          <label>Nombre del paciente</label>
+          <input type="text" data-bind="paciente.nombre" value="${esc(p.nombre)}">
+        </div>
+        <div class="field">
+          <label>Edad</label>
+          <input type="number" min="0" data-bind="paciente.edad" value="${esc(p.edad)}" placeholder="años">
+        </div>
+        <div class="field">
+          <label>Profesional que registra</label>
+          <input type="text" data-bind="paciente.profesional" value="${esc(p.profesional)}" placeholder="Nombre del médico">
+        </div>
+        <div class="field">
+          <label>Fecha</label>
+          <input type="date" data-bind="paciente.fecha" value="${esc(p.fecha)}">
+        </div>
+      </div>
+    </div>
+    ${stepFooter()}
+  `;
+}
+
+/* ===================== ENFERMEDAD ACTUAL ===================== */
+function renderEnfermedad(){
+  const e = state.enfermedad;
+  return `
+    <div class="step-head">
+      <div class="step-eyebrow">Paso 2</div>
+      <h1 class="step-title">Enfermedad actual</h1>
+      <p class="step-desc">Duración del cuadro clínico y síntomas asociados.</p>
+    </div>
+    <div class="card">
+      <div class="grid cols-3" style="margin-bottom:14px;">
+        <div class="field">
+          <label>Días de síntomas</label>
+          <input type="number" min="0" data-bind="enfermedad.dias" value="${esc(e.dias)}" placeholder="ej. 3">
+        </div>
+        <div class="field" style="grid-column:span 2;">
+          <label>Síntoma / motivo principal</label>
+          <input type="text" data-bind="enfermedad.principal" value="${esc(e.principal)}" placeholder="ej. dolor abdominal">
+        </div>
+      </div>
+      <div class="field">
+        <label>Síntomas adicionales</label>
+        <textarea rows="3" data-bind="enfermedad.adicionales" placeholder="Describa síntomas acompañantes, características, factores agravantes/atenuantes...">${esc(e.adicionales)}</textarea>
+      </div>
+    </div>
+    ${stepFooter()}
+  `;
+}
+
+/* ===================== REVISIÓN POR SISTEMAS ===================== */
+function renderRos(){
+  const rows = SYSTEMS.map(sys=>{
+    const cur = state.ros[sys] || {status:"normal", detalle:""};
+    const isPos = cur.status === "positivo";
+    return `
+      <div class="ros-row">
+        <div class="ros-name">${sys}</div>
+        <div class="toggle" data-sys="${sys}">
+          <button type="button" class="on-normal ${!isPos?"active":""}" data-status="normal">Sin hallazgos</button>
+          <button type="button" class="on-positive ${isPos?"active":""}" data-status="positivo">Positivo</button>
+        </div>
+        <div class="ros-detail ${isPos?"show":""}">
+          <input type="text" data-ros-detail="${sys}" value="${esc(cur.detalle)}" placeholder="Describa el hallazgo previo">
+        </div>
+      </div>`;
+  }).join("");
+
+  return `
+    <div class="step-head">
+      <div class="step-eyebrow">Paso 3</div>
+      <h1 class="step-title">Revisión por sistemas</h1>
+      <p class="step-desc">Síntomas previos, no relacionados directamente con la enfermedad actual, que puedan tener implicación clínica. Solo los sistemas marcados como "Positivo" aparecerán en el documento final.</p>
+    </div>
+    <div class="card">${rows}</div>
+    ${stepFooter()}
+  `;
+}
+function bindRos(){
+  document.querySelectorAll('.toggle[data-sys]').forEach(tg=>{
+    tg.querySelectorAll('button').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        const sys = tg.dataset.sys;
+        const status = btn.dataset.status;
+        state.ros[sys] = state.ros[sys] || {status:"normal", detalle:""};
+        state.ros[sys].status = status;
+        saveState();
+        renderMain();
+      });
+    });
+  });
+  document.querySelectorAll('[data-ros-detail]').forEach(inp=>{
+    inp.addEventListener('input', ()=>{
+      const sys = inp.dataset.rosDetail;
+      state.ros[sys] = state.ros[sys] || {status:"positivo", detalle:""};
+      state.ros[sys].detalle = inp.value;
+      saveState();
+    });
+  });
+}
+
+/* ===================== ANTECEDENTES ===================== */
+function renderAntecedentes(){
+  const a = state.antecedentes;
+  const blocks = ANTECEDENTE_KEYS.map(item=>`
+    <div class="antecedente-block">
+      <div class="row-head">
+        <label style="margin-bottom:0;">${item.label}</label>
+        <button type="button" class="chip-btn" data-none="${item.k}">Marcar "Niega"</button>
+      </div>
+      <textarea rows="2" data-bind="antecedentes.${item.k}" placeholder="Describa o deje vacío...">${esc(a[item.k])}</textarea>
+    </div>
+  `).join("");
+
+  return `
+    <div class="step-head">
+      <div class="step-eyebrow">Paso 4</div>
+      <h1 class="step-title">Antecedentes</h1>
+      <p class="step-desc">Patológicos, farmacológicos, alérgicos, quirúrgicos, tóxicos y sociales.</p>
+    </div>
+    <div class="card">${blocks}</div>
+    <div class="card">
+      <label style="margin-bottom:12px;">Antecedentes sociales</label>
+      <div class="grid cols-2">
+        <div class="field">
+          <label>Ocupación / profesión</label>
+          <input type="text" data-bind="antecedentes.social.profesion" value="${esc(a.social.profesion)}">
+        </div>
+        <div class="field">
+          <label>Lugar de residencia</label>
+          <input type="text" data-bind="antecedentes.social.vive_donde" value="${esc(a.social.vive_donde)}">
+        </div>
+        <div class="field">
+          <label>Con quién vive</label>
+          <input type="text" data-bind="antecedentes.social.vive_con" value="${esc(a.social.vive_con)}">
+        </div>
+        <div class="field">
+          <label>Número de hijos</label>
+          <input type="number" min="0" data-bind="antecedentes.social.hijos" value="${esc(a.social.hijos)}">
+        </div>
+        <div class="field">
+          <label>Celular de contacto</label>
+          <input type="tel" data-bind="antecedentes.social.celular" value="${esc(a.social.celular)}">
+        </div>
+      </div>
+    </div>
+    ${stepFooter()}
+  `;
+}
+function bindAntecedentes(){
+  document.querySelectorAll('[data-none]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const k = btn.dataset.none;
+      state.antecedentes[k] = "Niega.";
+      saveState();
+      renderMain();
+    });
+  });
+}
+
+/* ===================== SIGNOS VITALES ===================== */
+function vitalFlag(name, val){
+  if(val===""||val===null||val===undefined) return "";
+  const n = parseFloat(val);
+  if(isNaN(n)) return "";
+  const ranges = {
+    pas:[90,140], pad:[60,90], fc:[60,100], fr:[12,20], sato2:[92,100], fio2:[21,100]
+  };
+  const r = ranges[name];
+  if(!r) return "";
+  if(n < r[0] || n > r[1]) return `<div class="vital-flag warn">Fuera de rango de referencia</div>`;
+  return `<div class="vital-flag ok">Dentro de rango de referencia</div>`;
+}
+function renderVitales(){
+  const v = state.vitales;
+  const fields = [
+    {k:"pas", label:"PA sistólica", unit:"mmHg"},
+    {k:"pad", label:"PA diastólica", unit:"mmHg"},
+    {k:"fc", label:"Frecuencia cardiaca", unit:"lpm"},
+    {k:"fr", label:"Frecuencia respiratoria", unit:"rpm"},
+    {k:"sato2", label:"Saturación de O2 (SatO2)", unit:"%"},
+    {k:"fio2", label:"FiO2", unit:"%"}
+  ];
+  const cards = fields.map(f=>`
+    <div class="vital-card">
+      <label>${f.label} <span class="field-unit">(${f.unit})</span></label>
+      <input type="number" data-bind="vitales.${f.k}" value="${esc(v[f.k])}">
+      ${vitalFlag(f.k, v[f.k])}
+    </div>
+  `).join("");
+
+  return `
+    <div class="step-head">
+      <div class="step-eyebrow">Paso 5</div>
+      <h1 class="step-title">Signos vitales</h1>
+      <p class="step-desc">Los rangos de referencia son orientativos únicamente; la interpretación clínica queda a su criterio.</p>
+    </div>
+    <div class="card">
+      <div class="grid cols-3">${cards}</div>
+    </div>
+    ${stepFooter()}
+  `;
+}
+
+/* ===================== EXAMEN FÍSICO ===================== */
+const EXAM_LABELS = {
+  general:"Aspecto general / neurológico",
+  cuello:"Cuello",
+  torax:"Tórax y cardiopulmonar",
+  abdomen:"Abdomen",
+  extremidades:"Extremidades",
+  neurologico:"Neurológico"
+};
+function renderExamen(){
+  const ex = state.examen;
+  const blocks = Object.keys(EXAM_LABELS).map(k=>`
+    <div class="field" style="margin-bottom:14px;">
+      <label>${EXAM_LABELS[k]}</label>
+      <textarea rows="2" data-bind="examen.${k}">${esc(ex[k])}</textarea>
+    </div>
+  `).join("");
+
+  return `
+    <div class="step-head">
+      <div class="step-eyebrow">Paso 6</div>
+      <h1 class="step-title">Examen físico</h1>
+      <p class="step-desc">La plantilla trae los hallazgos normales por defecto. Edite directamente el texto de cada sistema para dejar únicamente lo patológico.</p>
+    </div>
+    <div class="card">${blocks}</div>
+    ${stepFooter()}
+  `;
+}
+
+/* ===================== ANÁLISIS Y CONSIDERACIONES ===================== */
+function buildAnalisisSugerido(){
+  const p = state.paciente, e = state.enfermedad, v = state.vitales, a = state.antecedentes;
+  const parts = [];
+  let intro = "Paciente";
+  if(p.edad) intro += ` de ${p.edad} años`;
+  if(e.dias || e.principal){
+    intro += ` con cuadro clínico`;
+    if(e.dias) intro += ` de ${e.dias} día(s) de evolución`;
+    if(e.principal) intro += ` caracterizado por ${e.principal.toLowerCase()}`;
+    intro += ".";
+  } else {
+    intro += ".";
+  }
+  parts.push(intro);
+
+  const posRos = Object.entries(state.ros).filter(([,v])=>v.status==="positivo" && v.detalle);
+  if(posRos.length){
+    parts.push("En la revisión por sistemas se destaca: " + posRos.map(([s,v])=>`${s.toLowerCase()} (${v.detalle})`).join("; ") + ".");
+  }
+
+  if(a.alergicos && !/^niega/i.test(a.alergicos.trim())){
+    parts.push("Refiere antecedente alérgico relevante: " + a.alergicos.trim() + ".");
+  }
+  if(a.patologicos && !/^niega/i.test(a.patologicos.trim())){
+    parts.push("Antecedente patológico a tener en cuenta: " + a.patologicos.trim() + ".");
+  }
+
+  const flags = [];
+  if(v.sato2 && parseFloat(v.sato2) < 92) flags.push("saturación de oxígeno baja");
+  if(v.fc && (parseFloat(v.fc) < 60 || parseFloat(v.fc) > 100)) flags.push("frecuencia cardiaca fuera de rango");
+  if(v.fr && (parseFloat(v.fr) < 12 || parseFloat(v.fr) > 20)) flags.push("frecuencia respiratoria fuera de rango");
+  if(v.pas && (parseFloat(v.pas) < 90 || parseFloat(v.pas) > 140)) flags.push("presión arterial fuera de rango");
+  if(flags.length){
+    parts.push("Signos vitales con hallazgos a vigilar: " + flags.join(", ") + ".");
+  }
+
+  return parts.join(" ");
+}
+
+function renderAnalisis(){
+  if(!state.analisisTouched && !state.analisis){
+    state.analisis = buildAnalisisSugerido();
+  }
+  return `
+    <div class="step-head">
+      <div class="step-eyebrow">Paso 7</div>
+      <h1 class="step-title">Análisis y consideraciones</h1>
+      <p class="step-desc">Un borrador integra automáticamente los datos ya registrados; edítelo libremente. El diagnóstico y manejo agudo quedan a su criterio.</p>
+    </div>
+    <div class="card">
+      <div class="field" style="margin-bottom:6px;">
+        <label>Análisis integrado (editable)</label>
+        <textarea rows="6" id="analisisBox">${esc(state.analisis)}</textarea>
+        <div class="hint">
+          <button type="button" class="chip-btn" id="regenAnalisis">Regenerar borrador a partir de los datos</button>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="field">
+        <label>Mis consideraciones respecto a las indicaciones</label>
+        <textarea rows="4" data-bind="consideraciones" placeholder="Espacio breve para sus consideraciones antes del plan terapéutico...">${esc(state.consideraciones)}</textarea>
+      </div>
+    </div>
+    ${stepFooter()}
+  `;
+}
+function bindAnalisis(){
+  const box = document.getElementById("analisisBox");
+  box?.addEventListener("input", ()=>{
+    state.analisis = box.value;
+    state.analisisTouched = true;
+    saveState();
+  });
+  document.getElementById("regenAnalisis")?.addEventListener("click", ()=>{
+    state.analisis = buildAnalisisSugerido();
+    state.analisisTouched = true;
+    saveState();
+    renderMain();
+  });
+}
+
+/* ===================== PLAN TERAPÉUTICO ===================== */
+function renderPlan(){
+  const rows = PLAN_ITEMS.map((label,i)=>{
+    const item = state.plan[label] || {checked:false, detalle:""};
+    return `
+      <div class="plan-item ${item.checked?"checked":""}">
+        <input type="checkbox" data-plan-check="${esc(label)}" ${item.checked?"checked":""}>
+        <div>
+          <div class="plan-label"><span class="plan-order">${String(i+1).padStart(2,"0")}</span>${label}</div>
+          <input type="text" data-plan-detail="${esc(label)}" value="${esc(item.detalle)}" placeholder="Detalle / especificación (opcional)">
+        </div>
+      </div>`;
+  }).join("");
+
+  return `
+    <div class="step-head">
+      <div class="step-eyebrow">Paso 8</div>
+      <h1 class="step-title">Plan terapéutico</h1>
+      <p class="step-desc">Marque los ítems a incluir, en el orden estándar de la nota. Complete el detalle de cada uno.</p>
+    </div>
+    <div class="card">${rows}</div>
+    ${stepFooter()}
+  `;
+}
+function bindPlan(){
+  document.querySelectorAll('[data-plan-check]').forEach(chk=>{
+    chk.addEventListener('change', ()=>{
+      const label = chk.dataset.planCheck;
+      state.plan[label] = state.plan[label] || {checked:false, detalle:""};
+      state.plan[label].checked = chk.checked;
+      saveState();
+      renderMain();
+    });
+  });
+  document.querySelectorAll('[data-plan-detail]').forEach(inp=>{
+    inp.addEventListener('input', ()=>{
+      const label = inp.dataset.planDetail;
+      state.plan[label] = state.plan[label] || {checked:true, detalle:""};
+      state.plan[label].detalle = inp.value;
+      state.plan[label].checked = true;
+      saveState();
+      inp.closest('.plan-item').classList.add('checked');
+      const chk = document.querySelector(`[data-plan-check="${cssEsc(label)}"]`);
+      if(chk) chk.checked = true;
+    });
+  });
+}
+
+/* ===================== DOCUMENTO FINAL ===================== */
+function buildDocument(){
+  const p = state.paciente, e = state.enfermedad, a = state.antecedentes, v = state.vitales;
+  const lines = [];
+
+  lines.push("HISTORIA CLÍNICA");
+  const header = [];
+  if(p.nombre) header.push(`Paciente: ${p.nombre}`);
+  if(p.edad) header.push(`Edad: ${p.edad} años`);
+  if(p.fecha) header.push(`Fecha: ${p.fecha}`);
+  if(p.profesional) header.push(`Profesional: ${p.profesional}`);
+  lines.push(header.join("  |  "));
+  lines.push("");
+
+  lines.push("ENFERMEDAD ACTUAL");
+  let ea = "";
+  if(e.dias) ea += `${e.dias} día(s) de evolución. `;
+  if(e.principal) ea += `Síntoma principal: ${e.principal}. `;
+  if(e.adicionales) ea += `Síntomas adicionales: ${e.adicionales}`;
+  lines.push(ea.trim() || "Sin información registrada.");
+  lines.push("");
+
+  lines.push("REVISIÓN POR SISTEMAS");
+  const pos = Object.entries(state.ros).filter(([,x])=>x.status==="positivo" && x.detalle);
+  if(pos.length){
+    pos.forEach(([sys,x])=> lines.push(`${sys}: ${x.detalle}`));
+  } else {
+    lines.push("Sin hallazgos positivos adicionales a los referidos en la enfermedad actual.");
+  }
+  lines.push("");
+
+  lines.push("ANTECEDENTES");
+  ANTECEDENTE_KEYS.forEach(item=>{
+    lines.push(`${item.label}: ${a[item.k] ? a[item.k] : "No registrado."}`);
+  });
+  const s = a.social;
+  const socialBits = [];
+  if(s.profesion) socialBits.push(`ocupación: ${s.profesion}`);
+  if(s.vive_donde) socialBits.push(`reside en: ${s.vive_donde}`);
+  if(s.vive_con) socialBits.push(`vive con: ${s.vive_con}`);
+  if(s.hijos) socialBits.push(`hijos: ${s.hijos}`);
+  if(s.celular) socialBits.push(`celular: ${s.celular}`);
+  lines.push("Antecedentes sociales: " + (socialBits.length ? socialBits.join(", ") + "." : "No registrado."));
+  lines.push("");
+
+  lines.push("SIGNOS VITALES");
+  const vBits = [];
+  if(v.pas || v.pad) vBits.push(`PA: ${v.pas||"--"}/${v.pad||"--"} mmHg`);
+  if(v.fc) vBits.push(`FC: ${v.fc} lpm`);
+  if(v.fr) vBits.push(`FR: ${v.fr} rpm`);
+  if(v.sato2) vBits.push(`SatO2: ${v.sato2}%`);
+  if(v.fio2) vBits.push(`FiO2: ${v.fio2}%`);
+  lines.push(vBits.length ? vBits.join("  |  ") : "No registrados.");
+  lines.push("");
+
+  lines.push("EXAMEN FÍSICO");
+  Object.keys(EXAM_LABELS).forEach(k=>{
+    if(state.examen[k]) lines.push(state.examen[k]);
+  });
+  lines.push("");
+
+  lines.push("ANÁLISIS");
+  lines.push(state.analisis || "No registrado.");
+  lines.push("");
+
+  if(state.consideraciones){
+    lines.push("CONSIDERACIONES");
+    lines.push(state.consideraciones);
+    lines.push("");
+  }
+
+  lines.push("PLAN TERAPÉUTICO");
+  const planLines = PLAN_ITEMS
+    .filter(label => state.plan[label]?.checked)
+    .map(label=>{
+      const d = state.plan[label].detalle;
+      return `- ${label}${d ? ": " + d : ""}`;
+    });
+  lines.push(planLines.length ? planLines.join("\n") : "Sin ítems seleccionados.");
+
+  return lines.join("\n");
+}
+
+function renderDocumento(){
+  const doc = buildDocument();
+  return `
+    <div class="step-head">
+      <div class="step-eyebrow">Paso 9</div>
+      <h1 class="step-title">Documento final</h1>
+      <p class="step-desc">Revise la historia clínica completa antes de copiarla o imprimirla.</p>
+    </div>
+    <div class="doc-toolbar">
+      <button class="icon-btn primary" id="copyBtn">Copiar texto</button>
+      <button class="icon-btn" id="printBtn">Imprimir / Guardar PDF</button>
+    </div>
+    <div class="doc-preview" id="docPreview">${esc(doc)}</div>
+    ${stepFooter()}
+  `;
+}
+function bindDocumento(){
+  document.getElementById("copyBtn")?.addEventListener("click", async ()=>{
+    const text = buildDocument();
+    try{
+      await navigator.clipboard.writeText(text);
+      showToast("Documento copiado al portapapeles");
+    }catch(e){
+      const ta = document.createElement("textarea");
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      document.execCommand("copy"); document.body.removeChild(ta);
+      showToast("Documento copiado al portapapeles");
+    }
+  });
+  document.getElementById("printBtn")?.addEventListener("click", ()=> window.print());
+}
+
+/* ===================== UTIL ===================== */
+function esc(str){
+  if(str===undefined||str===null) return "";
+  return String(str).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+function cssEsc(str){ return String(str).replace(/"/g,'\\"'); }
+function showToast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(()=> t.classList.remove("show"), 2200);
+}
+
+/* Delegación genérica para inputs con data-bind="a.b.c" */
+document.addEventListener("input", (ev)=>{
+  const el = ev.target;
+  const path = el.getAttribute?.("data-bind");
+  if(!path) return;
+  const keys = path.split(".");
+  let obj = state;
+  for(let i=0;i<keys.length-1;i++) obj = obj[keys[i]];
+  obj[keys[keys.length-1]] = el.value;
+  saveState();
+});
+
+/* Bind extra por paso */
+STEPS.find(s=>s.id==="ros").bind = bindRos;
+STEPS.find(s=>s.id==="antecedentes").bind = bindAntecedentes;
+STEPS.find(s=>s.id==="analisis").bind = bindAnalisis;
+STEPS.find(s=>s.id==="plan").bind = bindPlan;
+STEPS.find(s=>s.id==="documento").bind = bindDocumento;
+
+/* ===================== INICIO ===================== */
+document.getElementById("resetBtn").addEventListener("click", ()=>{
+  if(confirm("¿Iniciar una nueva historia clínica? Se perderán los datos no exportados.")){
+    state = defaultState();
+    saveState();
+    currentStep = 0;
+    renderNav();
+    renderMain();
+  }
+});
+
+renderNav();
+renderMain();
+updatePatientSummary();
+
+/* ===================== PWA: service worker + instalación ===================== */
+if("serviceWorker" in navigator){
+  window.addEventListener("load", ()=>{
+    navigator.serviceWorker.register("sw.js").catch(()=>{});
+  });
+}
+let deferredPrompt;
+window.addEventListener("beforeinstallprompt", (e)=>{
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById("installBtn").style.display = "inline-flex";
+});
+document.getElementById("installBtn").addEventListener("click", async ()=>{
+  if(!deferredPrompt) return;
+  deferredPrompt.prompt();
+  await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  document.getElementById("installBtn").style.display = "none";
+});
+</script>
+</body>
+</html>
